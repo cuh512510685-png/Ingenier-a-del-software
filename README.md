@@ -1,14 +1,3 @@
-"""Tienda sencilla que usa 3 patrones de diseño:
-
-1. Factory  -> crea productos según su tipo.
-2. Strategy -> calcula el descuento según el tipo de cliente.
-3. Observer -> avisa a varios canales cuando se hace una compra.
-
-Ejecutar:  python tienda.py   (muestra la demo y luego corre las pruebas)
-"""
-
-import unittest
-
 
 # ---------------------------------------------------------------
 # 1. FACTORY: crea productos sin que el resto del código conozca las clases
