@@ -1,183 +1,123 @@
-"""Flujo agéntico sencillo: planifica, genera y prueba casos de uso con patrones de diseño.
+"""Pruebas del propio flujo agéntico (agentes, reflexión y extremo a extremo)."""
 
-Patrones: Strategy, Observer y Factory Method.
-Uso: python flujo_agentico.py "Calcular descuento según el tipo de cliente"
-"""
-
-import subprocess
-import sys
+import tempfile
+import unittest
 from pathlib import Path
 
-# ---------------------------------------------------------------------------
-# Casos de uso (código que generará el agente). Cada uno termina con "asserts"
-# que sirven como prueba automática.
-# ---------------------------------------------------------------------------
-
-CASO_STRATEGY = '''"""Patrón Strategy: el descuento cambia según el tipo de cliente."""
+from flujo_agentico import (
+    AgenteGenerador, AgentePlanificador, AgenteRevisor, Orquestador,
+    REQUERIMIENTOS_DEMO, a_camel, a_identificador,
+)
 
 
-class DescuentoRegular:
-    """Estrategia: sin descuento."""
+class PruebasUtilidades(unittest.TestCase):
+    """Funciones de texto auxiliares."""
 
-    def calcular(self, monto):
-        return monto
+    def test_a_identificador_quita_acentos(self):
+        self.assertEqual(a_identificador("Camión Ñandú!"), "camion_nandu")
 
-
-class DescuentoVip:
-    """Estrategia: 20% de descuento."""
-
-    def calcular(self, monto):
-        return monto * 0.8
+    def test_a_camel(self):
+        self.assertEqual(a_camel("cliente vip"), "ClienteVip")
 
 
-class Compra:
-    """Usa una estrategia sin saber cuál es."""
+class PruebasPlanificador(unittest.TestCase):
+    """El planificador debe elegir el patrón correcto."""
 
-    def __init__(self, estrategia):
-        self.estrategia = estrategia  # Se puede cambiar cuando se quiera
+    def setUp(self):
+        self.planificador = AgentePlanificador()
 
-    def total(self, monto):
-        return self.estrategia.calcular(monto)
+    def test_elige_patrones_de_las_demos(self):
+        esperados = ["strategy", "observer", "factory"]
+        obtenidos = [self.planificador.planificar(r).patron for r in REQUERIMIENTOS_DEMO]
+        self.assertEqual(obtenidos, esperados)
 
+    def test_extrae_variantes(self):
+        plan = self.planificador.planificar("Calcular tarifa. variantes: a=2, b=0.5")
+        self.assertEqual(plan.variantes, [("a", 2.0), ("b", 0.5)])
 
-# Prueba: misma compra, distinta estrategia
-assert Compra(DescuentoRegular()).total(100) == 100
-assert Compra(DescuentoVip()).total(100) == 80
-print("Strategy OK")
-'''
+    def test_usa_variantes_por_defecto(self):
+        plan = self.planificador.planificar("Notificar a los suscriptores")
+        self.assertEqual(len(plan.variantes), 3)
 
-CASO_OBSERVER = '''"""Patrón Observer: varios suscriptores reciben avisos cuando cambia el stock."""
-
-
-class Canal:
-    """Observador: guarda los avisos que recibe."""
-
-    def __init__(self, nombre):
-        self.nombre = nombre
-        self.avisos = []
-
-    def actualizar(self, mensaje):
-        self.avisos.append(mensaje)
+    def test_requerimiento_ininteligible_falla(self):
+        with self.assertRaises(ValueError):
+            self.planificador.planificar("hola mundo")
 
 
-class Inventario:
-    """Sujeto: avisa a sus suscriptores."""
+class PruebasRevisor(unittest.TestCase):
+    """El revisor debe detectar código de baja calidad."""
 
-    def __init__(self):
-        self.suscriptores = []
+    def test_detecta_falta_de_docstrings_y_comentarios(self):
+        informe = AgenteRevisor().revisar("def calcular(x):\n    return x\n", "strategy")
+        self.assertFalse(informe.aprobado)
+        self.assertTrue(any("docstring" in o for o in informe.observaciones))
+        self.assertTrue(any("comentarios" in o for o in informe.observaciones))
 
-    def suscribir(self, canal):
-        self.suscriptores.append(canal)
+    def test_detecta_nombres_en_ingles(self):
+        codigo = '"""m"""\n# c\n# c\n# c\ndef f():\n    """d"""\n    result = 1\n    return result\n'
+        informe = AgenteRevisor().revisar(codigo, "factory")
+        self.assertTrue(any("inglés" in o for o in informe.observaciones))
 
-    def cambiar_stock(self, cantidad):
-        # Avisamos a todos los suscriptores
-        for canal in self.suscriptores:
-            canal.actualizar(f"Stock: {cantidad}")
-
-
-# Prueba: dos canales reciben el mismo aviso
-correo, sms = Canal("correo"), Canal("sms")
-inventario = Inventario()
-inventario.suscribir(correo)
-inventario.suscribir(sms)
-inventario.cambiar_stock(5)
-assert correo.avisos == ["Stock: 5"]
-assert sms.avisos == ["Stock: 5"]
-print("Observer OK")
-'''
-
-CASO_FACTORY = '''"""Patrón Factory Method: una fábrica crea vehículos según el tipo."""
+    def test_detecta_error_de_sintaxis(self):
+        self.assertFalse(AgenteRevisor().revisar("def (:", "strategy").aprobado)
 
 
-class Auto:
-    """Producto: auto de 4 ruedas."""
+class GeneradorDefectuoso(AgenteGenerador):
+    """Falla en el primer intento y se corrige al recibir retroalimentación."""
 
-    ruedas = 4
-
-
-class Moto:
-    """Producto: moto de 2 ruedas."""
-
-    ruedas = 2
+    def generar(self, plan, retroalimentacion):
+        archivos = super().generar(plan, retroalimentacion)
+        if not retroalimentacion:
+            archivos.codigo += "\nraise RuntimeError('fallo inyectado')\n"
+        return archivos
 
 
-def crear_vehiculo(tipo):
-    """Fábrica: devuelve el vehículo pedido."""
-    tipos = {"auto": Auto, "moto": Moto}
-    if tipo not in tipos:
-        raise ValueError(f"Tipo desconocido: {tipo}")
-    return tipos[tipo]()
+class GeneradorSiempreDefectuoso(AgenteGenerador):
+    """Nunca se corrige: sirve para comprobar que el flujo se detiene."""
+
+    def generar(self, plan, retroalimentacion):
+        archivos = super().generar(plan, retroalimentacion)
+        archivos.codigo += "\nraise RuntimeError('fallo permanente')\n"
+        return archivos
 
 
-# Prueba: la fábrica crea lo correcto y rechaza tipos raros
-assert crear_vehiculo("auto").ruedas == 4
-assert crear_vehiculo("moto").ruedas == 2
-try:
-    crear_vehiculo("barco")
-    assert False, "Debía fallar"
-except ValueError:
-    pass
-print("Factory OK")
-'''
+class PruebasOrquestador(unittest.TestCase):
+    """Flujo completo con ejecución real de lo generado."""
 
-# Cada patrón: palabras clave que lo identifican y el código a generar
-PATRONES = {
-    "strategy": (["descuento", "calcular", "estrategia", "tarifa"], CASO_STRATEGY),
-    "observer": (["notificar", "avisar", "suscri", "evento"], CASO_OBSERVER),
-    "factory": (["crear", "fabrica", "tipo de vehiculo", "vehiculo"], CASO_FACTORY),
-}
+    def test_extremo_a_extremo_para_los_tres_patrones(self):
+        for requerimiento in REQUERIMIENTOS_DEMO:
+            with self.subTest(requerimiento=requerimiento[:40]):
+                with tempfile.TemporaryDirectory() as carpeta:
+                    resultado = Orquestador(carpeta).construir_caso(requerimiento)
+                    self.assertTrue(resultado.aprobado, resultado.bitacora)
+                    self.assertEqual(resultado.intentos, 1)
+                    self.assertTrue(resultado.ruta_codigo.exists())
+                    self.assertTrue(resultado.ruta_pruebas.exists())
 
+    def test_reflexion_corrige_en_segundo_intento(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            orquestador = Orquestador(carpeta, generador=GeneradorDefectuoso())
+            resultado = orquestador.construir_caso(REQUERIMIENTOS_DEMO[0])
+            self.assertTrue(resultado.aprobado)
+            self.assertEqual(resultado.intentos, 2)
 
-# ---------------------------------------------------------------------------
-# Los tres agentes
-# ---------------------------------------------------------------------------
+    def test_se_rinde_tras_agotar_intentos(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            orquestador = Orquestador(carpeta, generador=GeneradorSiempreDefectuoso(), max_intentos=2)
+            resultado = orquestador.construir_caso(REQUERIMIENTOS_DEMO[1])
+            self.assertFalse(resultado.aprobado)
+            self.assertEqual(resultado.intentos, 2)
 
-def planificar(requerimiento):
-    """Agente 1: elige el patrón cuyas palabras clave aparecen más veces."""
-    texto = requerimiento.lower()
-    puntos = {p: sum(k in texto for k in claves) for p, (claves, _) in PATRONES.items()}
-    mejor = max(puntos, key=puntos.get)
-    if puntos[mejor] == 0:
-        raise ValueError("No se encontró un patrón para ese requerimiento")
-    return mejor
-
-
-def generar(patron, carpeta):
-    """Agente 2: escribe el código del caso de uso en un archivo."""
-    carpeta.mkdir(exist_ok=True)
-    ruta = carpeta / f"caso_{patron}.py"
-    ruta.write_text(PATRONES[patron][1], encoding="utf-8")
-    return ruta
-
-
-def probar(ruta):
-    """Agente 3: ejecuta el archivo; si algún assert falla, devuelve el error."""
-    proceso = subprocess.run([sys.executable, str(ruta)], capture_output=True, text=True)
-    return proceso.returncode == 0, proceso.stdout + proceso.stderr
-
-
-# ---------------------------------------------------------------------------
-# Flujo: planificar -> generar -> probar (con un reintento si falla)
-# ---------------------------------------------------------------------------
-
-def construir_caso(requerimiento, carpeta="casos_generados", intentos=2):
-    """Ejecuta el flujo completo y devuelve (patron, ruta, aprobado, salida)."""
-    patron = planificar(requerimiento)
-    for _ in range(intentos):
-        ruta = generar(patron, Path(carpeta))
-        aprobado, salida = probar(ruta)
-        if aprobado:
-            break
-    return patron, ruta, aprobado, salida
+    def test_resultado_de_estrategia_es_correcto(self):
+        # Se importa el módulo generado y se comprueba el valor numérico real
+        import importlib.util
+        with tempfile.TemporaryDirectory() as carpeta:
+            resultado = Orquestador(carpeta).construir_caso(REQUERIMIENTOS_DEMO[0])
+            especificacion = importlib.util.spec_from_file_location("generado", resultado.ruta_codigo)
+            modulo = importlib.util.module_from_spec(especificacion)
+            especificacion.loader.exec_module(modulo)
+            self.assertEqual(modulo.demo(), {"regular": 100.0, "frecuente": 90.0, "vip": 75.0})
 
 
 if __name__ == "__main__":
-    peticiones = sys.argv[1:] or [
-        "Calcular el descuento según el tipo de cliente",
-        "Notificar a los canales cuando cambia el stock",
-        "Crear un vehículo según el tipo pedido",
-    ]
-    for peticion in peticiones:
-        patron, ruta, aprobado, salida = construir_caso(peticion)
-        print(f"{peticion}\n  -> patrón: {patron} | archivo: {ruta} | "
-              f"{'APROBADO' if aprobado else 'FALLÓ'}\n  {salida.strip()}")
+    unittest.main()
