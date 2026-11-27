@@ -1,0 +1,33 @@
+
+// Patrón Singleton: garantiza una sola instancia de conexión.
+public class ConexionInventario {
+
+    private static ConexionInventario instancia;
+
+    // Constructor privado para evitar crear otros objetos.
+    private ConexionInventario() {
+        System.out.println("Conexión al inventario Berserker creada.");
+    }
+
+    // Devuelve la única instancia disponible.
+    public static ConexionInventario obtenerInstancia() {
+        if (instancia == null) {
+            instancia = new ConexionInventario();
+        }
+        return instancia;
+    }
+
+    public void consultarInventario() {
+        System.out.println("Consultando inventario deportivo...");
+    }
+
+    public static void main(String[] args) {
+        ConexionInventario conexion1 = obtenerInstancia();
+        ConexionInventario conexion2 = obtenerInstancia();
+
+        conexion1.consultarInventario();
+
+        System.out.println("¿Es la misma conexión? "
+                + (conexion1 == conexion2));
+    }
+}
