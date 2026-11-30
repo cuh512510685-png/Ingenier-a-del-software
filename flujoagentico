@@ -1,0 +1,18 @@
+package mx.com.berserker.agentes;
+
+import java.util.Map;
+
+/** Orquestador del flujo: analiza, genera y valida los casos de uso. */
+public class FlujoAgentico {
+    public void ejecutar() {
+        System.out.println("[FLUJO] 1. Análisis de necesidades del negocio");
+        Map<String, String> casos = new AgenteAnalizador().analizarNecesidades();
+        casos.forEach((patron, caso) -> System.out.println(" - " + patron + ": " + caso));
+        System.out.println("\n[FLUJO] 2. Generación de casos de uso");
+        new AgenteGenerador().construirCasosDeUso();
+        System.out.println("\n[FLUJO] 3. Validación automática");
+        boolean resultado = new AgenteValidador().validar();
+        System.out.println(resultado ? "[VALIDADOR] Todas las comprobaciones fueron satisfactorias." : "[VALIDADOR] Se detectó un error.");
+        System.out.println("\n[FLUJO] Proceso terminado.");
+    }
+}
