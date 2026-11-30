@@ -1,0 +1,17 @@
+package mx.com.berserker.agentes;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** Agente que relaciona cada necesidad del negocio con un patrón creacional. */
+public class AgenteAnalizador {
+    public Map<String, String> analizarNecesidades() {
+        Map<String, String> casos = new LinkedHashMap<>();
+        casos.put("Singleton", "Mantener una única configuración compartida del inventario.");
+        casos.put("Factory Method", "Crear prendas deportivas sin acoplar el cliente a sus clases.");
+        casos.put("Abstract Factory", "Crear familias compatibles de prendas de una colección.");
+        casos.put("Builder", "Armar pedidos personalizados paso a paso.");
+        casos.put("Prototype", "Clonar productos del catálogo para crear variantes.");
+        return casos;
+    }
+}
