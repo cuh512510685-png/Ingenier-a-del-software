@@ -1,0 +1,43 @@
+package mx.com.berserker.agentes;
+
+import mx.com.berserker.patrones.*;
+
+/** Agente que ejecuta los ejemplos seleccionados por el agente analizador. */
+public class AgenteGenerador {
+    public void construirCasosDeUso() {
+        System.out.println("\n[GENERADOR] Construyendo los cinco casos de uso...\n");
+        // Singleton
+        ConfiguracionInventario configuracion = ConfiguracionInventario.obtenerInstancia();
+        configuracion.mostrarConfiguracion();
+        System.out.println("¿La instancia es única? " + (configuracion == ConfiguracionInventario.obtenerInstancia()));
+
+        // Factory Method
+        FabricaPrenda fabrica = new FabricaCamiseta();
+        System.out.println("Factory Method: " + fabrica.crearPrenda().descripcion());
+        fabrica = new FabricaPantalon();
+        System.out.println("Factory Method: " + fabrica.crearPrenda().descripcion());
+
+        // Abstract Factory
+        FabricaColeccion fabricaColeccion = new FabricaColeccionVerano();
+        System.out.println("Abstract Factory: " + fabricaColeccion.crearParteSuperior().descripcion());
+        System.out.println("Abstract Factory: " + fabricaColeccion.crearParteInferior().descripcion());
+
+        // Builder
+        Pedido pedido = new ConstructorPedido()
+                .conCliente("Cliente Berserker")
+                .conPrenda("Conjunto deportivo")
+                .conTalla("M")
+                .conColor("Negro con rojo")
+                .conCantidad(2)
+                .conPersonalizacion("Nombre en la espalda")
+                .construir();
+        System.out.println("Builder: " + pedido);
+
+        // Prototype
+        ProductoCatalogo original = new ProductoCatalogo("Playera deportiva", "Negro", 499.0);
+        ProductoCatalogo copia = original.clonar();
+        copia.setColor("Rojo");
+        System.out.println("Prototype original: " + original);
+        System.out.println("Prototype clon: " + copia);
+    }
+}
