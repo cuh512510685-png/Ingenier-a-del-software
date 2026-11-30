@@ -1,0 +1,21 @@
+package mx.com.berserker.agentes;
+
+import mx.com.berserker.patrones.*;
+
+/** Agente que comprueba condiciones básicas de los objetos construidos. */
+public class AgenteValidador {
+    public boolean validar() {
+        boolean singletonCorrecto = ConfiguracionInventario.obtenerInstancia() == ConfiguracionInventario.obtenerInstancia();
+        boolean factoryCorrecto = new FabricaCamiseta().crearPrenda().descripcion().contains("Camiseta");
+        FabricaColeccion familia = new FabricaColeccionVerano();
+        boolean fabricaAbstractaCorrecta = familia.crearParteSuperior() != null && familia.crearParteInferior() != null;
+        Pedido pedido = new ConstructorPedido().conCliente("Prueba").conPrenda("Playera")
+                .conTalla("M").conColor("Azul").conCantidad(1).construir();
+        boolean builderCorrecto = pedido.getCantidad() == 1;
+        ProductoCatalogo original = new ProductoCatalogo("Short", "Negro", 299.0);
+        ProductoCatalogo clon = original.clonar();
+        clon.setColor("Azul");
+        boolean prototypeCorrecto = !original.getColor().equals(clon.getColor());
+        return singletonCorrecto && factoryCorrecto && fabricaAbstractaCorrecta && builderCorrecto && prototypeCorrecto;
+    }
+}
