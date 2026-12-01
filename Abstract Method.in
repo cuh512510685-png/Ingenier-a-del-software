@@ -1,0 +1,24 @@
+package mx.com.berserker.patrones;
+
+/** Singleton: mantiene una única configuración compartida del inventario. */
+public final class ConfiguracionInventario {
+    // La instancia se crea una sola vez y es segura al inicializar la clase.
+    private static final ConfiguracionInventario INSTANCIA =
+            new ConfiguracionInventario();
+
+    private final String nombreSistema = "Inventario Berserker";
+    private final String moneda = "MXN";
+
+    // Constructor privado: evita crear objetos desde otras clases.
+    private ConfiguracionInventario() { }
+
+    /** Devuelve siempre la misma instancia. */
+    public static ConfiguracionInventario obtenerInstancia() {
+        return INSTANCIA;
+    }
+
+    public void mostrar() {
+        System.out.println("\nSINGLETON");
+        System.out.println("Sistema: " + nombreSistema + " | Moneda: " + moneda);
+    }
+}
