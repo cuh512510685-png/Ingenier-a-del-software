@@ -1,0 +1,28 @@
+package mx.com.berserker.patrones;
+
+/** Creador abstracto: declara el método que implementan las fábricas concretas. */
+public abstract class FabricaPrenda {
+    /** Factory Method: delega la creación a la subclase. */
+    public abstract Prenda crearPrenda();
+}
+
+package mx.com.berserker.patrones;
+
+/** Fábrica concreta que crea pantalones deportivos. */
+public class FabricaPantalon extends FabricaPrenda {
+    @Override
+    public Prenda crearPrenda() {
+        return () -> "Pantalón deportivo Berserker flexible";
+    }
+}
+
+
+package mx.com.berserker.patrones;
+
+/** Fábrica concreta que crea camisetas deportivas. */
+public class FabricaCamiseta extends FabricaPrenda {
+    @Override
+    public Prenda crearPrenda() {
+        return () -> "Camiseta deportiva Berserker transpirable";
+    }
+}
