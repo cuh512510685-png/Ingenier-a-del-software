@@ -1,0 +1,38 @@
+package mx.com.berserker.patrones;
+
+/** Builder: permite configurar un pedido antes de crear el objeto final. */
+public class ConstructorPedido {
+    private String cliente = "Sin asignar";
+    private String prenda = "Playera deportiva";
+    private String talla = "M";
+    private String color = "Negro";
+    private String personalizacion = "Sin personalización";
+    private int cantidad = 1;
+
+    public ConstructorPedido conCliente(String valor) {
+        cliente = valor; return this;
+    }
+    public ConstructorPedido conPrenda(String valor) {
+        prenda = valor; return this;
+    }
+    public ConstructorPedido conTalla(String valor) {
+        talla = valor; return this;
+    }
+    public ConstructorPedido conColor(String valor) {
+        color = valor; return this;
+    }
+    public ConstructorPedido conCantidad(int valor) {
+        if (valor < 1) {
+            throw new IllegalArgumentException("La cantidad debe ser mayor que cero.");
+        }
+        cantidad = valor; return this;
+    }
+    public ConstructorPedido conPersonalizacion(String valor) {
+        personalizacion = valor; return this;
+    }
+
+    /** Construye y devuelve el pedido terminado. */
+    public Pedido construir() {
+        return new Pedido(cliente, prenda, talla, color, cantidad, personalizacion);
+    }
+}
